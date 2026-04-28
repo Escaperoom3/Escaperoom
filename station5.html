@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Station 5</title>
+
+<style>
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  color:#1f2937;
+  min-height:100vh;
+  overflow-x:hidden;
+
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:20px;
+
+  background:
+    radial-gradient(circle at 8% 12%, rgba(34,197,94,0.14) 0 60px, transparent 61px),
+    radial-gradient(circle at 18% 28%, rgba(250,204,21,0.14) 0 50px, transparent 51px),
+    radial-gradient(circle at 30% 15%, rgba(34,197,94,0.10) 0 45px, transparent 46px),
+    radial-gradient(circle at 42% 22%, rgba(250,204,21,0.12) 0 55px, transparent 56px),
+    radial-gradient(circle at 60% 10%, rgba(34,197,94,0.12) 0 48px, transparent 49px),
+    radial-gradient(circle at 78% 18%, rgba(250,204,21,0.14) 0 52px, transparent 53px),
+    radial-gradient(circle at 90% 12%, rgba(34,197,94,0.10) 0 44px, transparent 45px),
+
+    radial-gradient(circle at 12% 70%, rgba(250,204,21,0.12) 0 58px, transparent 59px),
+    radial-gradient(circle at 25% 82%, rgba(34,197,94,0.10) 0 46px, transparent 47px),
+    radial-gradient(circle at 45% 75%, rgba(250,204,21,0.14) 0 54px, transparent 55px),
+    radial-gradient(circle at 62% 84%, rgba(34,197,94,0.12) 0 50px, transparent 51px),
+    radial-gradient(circle at 80% 78%, rgba(250,204,21,0.10) 0 42px, transparent 43px),
+    radial-gradient(circle at 92% 88%, rgba(34,197,94,0.10) 0 48px, transparent 49px),
+
+    #ffffff;
+}
+
+.card{
+  width:90%;
+  max-width:650px;
+  text-align:center;
+
+  background:rgba(255,255,255,0.96);
+  border-radius:22px;
+  padding:35px;
+
+  box-shadow:
+    0 20px 50px rgba(0,0,0,0.15),
+    0 8px 20px rgba(0,0,0,0.08);
+
+  border:1px solid rgba(255,255,255,0.6);
+  backdrop-filter: blur(6px);
+}
+
+h1,h2{
+  color:#2f6b3f;
+  margin-top:0;
+}
+
+p{
+  color:#374151;
+}
+
+input{
+  width:100%;
+  padding:14px;
+  margin-top:12px;
+  border-radius:12px;
+  border:1px solid #d1d5db;
+  font-size:16px;
+
+  box-shadow:0 4px 12px rgba(0,0,0,0.05);
+}
+
+button{
+  width:100%;
+  padding:14px;
+  margin-top:12px;
+  border-radius:12px;
+  border:none;
+  background:#2f6b3f;
+  color:white;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+
+  box-shadow:0 6px 16px rgba(47,107,63,0.25);
+
+  transition:0.2s;
+}
+
+button:hover{
+  background:#245232;
+  transform:translateY(-2px);
+}
+
+.img{
+  width:100%;
+  max-width:320px;
+  margin:20px auto;
+  display:block;
+  border-radius:14px;
+  box-shadow:0 8px 20px rgba(0,0,0,0.12);
+}
+
+.list{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  margin:20px 0;
+}
+
+.item{
+  background:#f8fafc;
+  padding:14px;
+  border-radius:12px;
+  cursor:grab;
+  box-shadow:0 4px 12px rgba(0,0,0,0.06);
+}
+
+.players{
+  display:none;
+  margin-top:10px;
+  color:#374151;
+}
+
+.arrow{
+  float:right;
+  cursor:pointer;
+  font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>⚙️ Station 5</h2>
+  <p>Ziehe die richtige Reihenfolge:</p>
+
+  <div class="list" id="list">
+    <div class="item" draggable="true">Bewegung</div>
+    <div class="item" draggable="true">Magnetfeld</div>
+    <div class="item" draggable="true">Strom</div>
+  </div>
+
+  <button id="btn">Prüfen</button>
+  <p id="res"></p>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBNM8wdR9pblVqQIrFYnEmu0a3JclOvNpI",
+  authDomain: "escaperoom-7410f.firebaseapp.com",
+  databaseURL: "https://escaperoom-7410f-default-rtdb.firebaseio.com",
+  projectId: "escaperoom-7410f",
+  storageBucket: "escaperoom-7410f.firebasestorage.app",
+  messagingSenderId: "645601199594",
+  appId: "1:645601199594:web:b07058ee840fcb5e011e93"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// penalty
+async function addPenalty(){
+  const lobby = localStorage.getItem("lobby");
+  if(!lobby) return;
+
+  const snap = await get(ref(db,"lobbies/"+lobby));
+  if(!snap.exists()) return;
+
+  const data = snap.val();
+
+  await update(ref(db,"lobbies/"+lobby),{
+    penaltyTime:(Number(data.penaltyTime)||0)+60
+  });
+}
+
+// -------- DRAG & DROP WITH SMOOTH ANIMATION --------
+const list = document.getElementById("list");
+let dragged = null;
+
+document.querySelectorAll(".item").forEach(item => {
+
+  item.addEventListener("dragstart", () => {
+    dragged = item;
+    item.classList.add("dragging");
+  });
+
+  item.addEventListener("dragend", () => {
+    item.classList.remove("dragging");
+    dragged = null;
+  });
+
+  item.addEventListener("dragover", (e) => {
+    e.preventDefault();
+
+    const afterElement = getDragAfterElement(list, e.clientY);
+    if(afterElement == null){
+      list.appendChild(dragged);
+    } else {
+      list.insertBefore(dragged, afterElement);
+    }
+  });
+});
+
+function getDragAfterElement(container, y){
+  const elements = [...container.querySelectorAll(".item:not(.dragging)")];
+
+  return elements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+
+    if(offset < 0 && offset > closest.offset){
+      return { offset: offset, element: child };
+    } else {
+      return closest;
+    }
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+// -------- CHECK --------
+document.getElementById("btn").addEventListener("click", async () => {
+
+  const order = [...document.querySelectorAll(".item")]
+    .map(el => el.innerText.trim().toLowerCase());
+
+  const correct = ["bewegung","magnetfeld","strom"];
+
+  if(JSON.stringify(order) === JSON.stringify(correct)){
+    document.getElementById("res").innerText = "✅ Richtig";
+    document.getElementById("btn").innerText = "Weiter";
+  } else {
+    await addPenalty();
+    document.getElementById("res").innerText = "❌ Falsch (+60s)";
+  }
+
+  if(document.getElementById("btn").innerText === "Weiter"){
+    document.getElementById("btn").onclick = () => {
+      location.href = "station6.html";
+    };
+  }
+});
+</script>
+
+</body>
+</html>
